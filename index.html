@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>Loss and damage ledger</title>
+<meta name="claude:search" content="An interactive double-entry ledger for climate loss and damage covering 192 countries. Each country gets what it is owed, from recorded disaster harm and vulnerability, and what it owes, from emissions and capacity, shown on a tipping scale, a world map and an Indian state map, with a disaster bill, pledge comparison and uncertainty ranges. Warm off-white page with navy, slate grey, wine red and sage accents, similar to a fair-shares calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=Source+Serif+4:opsz,wght@8..60,400..600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:only light;
+--bg:#f9f7f2;--card:#fffefb;--ink:#1b2333;--mut:#6b7280;--line:#e4e1da;
+--char:#1b2333;--charInk:#fffefb;--charMut:#6b7280;--sage:#eef1ec;--soft:#f1efe9;--o:#8e3b46;--g:#6f8f72;--b:#1f3b63;--panel:#fffefb;
+--owe:#8e3b46;--oweS:#f3e5e6;--owed:#1f3b63;--owedS:#e3e9f1;--acc:#b08d3c;
+--mapNo:#e8e5df;--mapMid:#f1efe9;--ocean:#e8ecf0;--sh:0 1px 2px rgba(0,0,0,.04)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:only light;background:#f9f7f2}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;font-weight:500;line-height:1.1;margin:0 0 .45em;letter-spacing:-.015em}
+h1{font-size:clamp(34px,4.6vw,50px)}h1 span{color:var(--mut)}
+h2{font-size:clamp(24px,2.8vw,32px)}h3{font-size:18px}
+p{margin:0 0 .8em;max-width:68ch}
+a{color:inherit}
+.mono,.ctl output,.figs span,.sum span,.det dt,.leg,.mleg{font-family:Inter,system-ui,sans-serif}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2vw,26px)}
+.mut{color:var(--mut)}.note{font-size:13px;color:var(--mut)}
+/* nav */
+.nav{position:sticky;top:12px;z-index:5;padding:0 16px;display:flex;justify-content:center}
+.nav .in{display:flex;gap:2px;align-items:center;overflow-x:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:6px 8px;box-shadow:0 8px 24px rgba(27,35,51,.08);max-width:min(760px,100%);margin:0}
+.nav b{font-weight:600;margin-right:12px;flex:none;white-space:nowrap;padding:0 8px;display:flex;align-items:center;gap:8px}
+.nav b i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--o),var(--g) 50%,var(--b))}
+.nav a{flex:none;text-decoration:none;color:var(--mut);font-size:14px;padding:8px 12px;border-radius:9px}
+.nav a:hover{background:var(--soft);color:var(--ink)}
+/* hero */
+.hero{padding-top:clamp(40px,6vw,80px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:clamp(17px,1.8vw,19px);color:var(--ink);border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
+.lead em{font-style:normal;font-weight:500;color:var(--owed)}
+.lead strong{color:var(--owe);font-weight:500}
+.scaleBox{position:relative;background:var(--card)}
+#scale{width:100%;height:auto;display:block}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.chip{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:all .18s}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--owed);border-color:var(--owed);color:#fff}
+.srch{position:relative;margin-top:12px}
+.srch input{width:100%;font:16px Inter,sans-serif;padding:12px 16px 12px 42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.srch svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);stroke:var(--mut)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:14px;border-top:1px solid var(--line)}
+.sum div{padding:12px 10px 0}
+.sum div+div{border-left:1px solid var(--line)}
+.sum span{font-size:11px;color:var(--mut);display:block;text-transform:none}
+.sum b{font:500 clamp(20px,2.4vw,26px)/1.15 Inter,sans-serif;letter-spacing:-.02em}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0;margin-top:clamp(28px,4vw,48px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,2.4vw,28px)}
+.figs div{padding:4px 18px 4px 0}
+.figs div+div{border-left:1px solid var(--line);padding-left:18px}
+.figs b::before{content:"";display:block;width:10px;height:10px;border-radius:50%;margin-bottom:12px;background:var(--o)}
+.figs div:nth-child(2) b::before{background:var(--g)}.figs div:nth-child(3) b::before{background:var(--b)}
+@media(max-width:700px){.figs div+div{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px;margin-top:10px}}
+.figs b{display:block;font:500 clamp(28px,3.4vw,40px)/1.05 Inter,sans-serif;letter-spacing:-.03em;margin-bottom:6px}
+.figs span{font-size:12px;color:var(--mut)}
+.figs .hot b{color:var(--owe)}
+/* controls */
+.wrap{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(16px,2.4vw,24px)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.ctl{align-self:start;position:sticky;top:84px}
+@media(max-width:900px){.ctl{position:static}}
+.ctl label{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:14px;font-weight:500;margin-top:18px}
+.ctl output{white-space:nowrap;flex:none;font-size:12px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 7px;line-height:22px}
+.ctl small{display:block;color:var(--mut);font-size:13px;line-height:1.45}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--owed) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--owed) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--card);border:2px solid var(--owed);margin-top:-8px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--card);border:2px solid var(--owed)}
+select,input[type=number],textarea{font:16px Inter,sans-serif;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+button{font:500 14px Inter,sans-serif;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:all .18s}
+button:hover{border-color:var(--ink)}
+button.on{background:var(--owed);border-color:var(--owed);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--owed);outline-offset:2px}
+.pre,.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg{margin-bottom:12px;align-items:center}
+.seg .srch{margin:0;flex:1 1 180px}
+.seg .srch input{padding-block:10px}
+/* ledger rows */
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:4px 0 10px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:1px;position:relative}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:34px;background:none;border:0;border-radius:8px;padding:2px 6px;color:inherit;text-align:start;font-weight:400;width:100%}
+.r:hover{background:var(--soft)}
+.r.sel{background:var(--soft);box-shadow:inset 0 0 0 1px var(--owed)}
+.l,.rt{height:12px;position:relative}
+.l i,.rt i{position:absolute;top:0;bottom:0;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.l i{right:0;background:linear-gradient(270deg,var(--o),#dca3ad 70%,#f2dde0);border-radius:3px 0 0 3px}
+.rt i{left:0;background:linear-gradient(90deg,var(--b),#94b0d0 70%,#dce5f0);border-radius:0 3px 3px 0}
+.nm{text-align:center;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm s{text-decoration:none;display:block;font:11px Inter,sans-serif}
+.sa .nm{font-weight:600}
+.sa .nm::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:5px;vertical-align:2px}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;line-height:1.45;padding:10px 12px;border-radius:10px;max-width:250px;opacity:0;transition:opacity .12s;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.tip.on{opacity:1}
+.det{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.det dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;margin:10px 0 0}
+.det dl div{padding:6px 12px 6px 0}
+.det dt{font-size:11px;color:var(--mut)}.det dd{margin:0;font:500 22px/1.15 Inter,sans-serif;letter-spacing:-.02em}
+.neg{color:var(--owe)}.pos{color:var(--owed)}
+.split{height:8px;border-radius:99px;overflow:hidden;display:flex;margin-top:12px;background:var(--line)}
+.split i{display:block;height:100%;transition:width .45s}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+/* bill */
+.billband{background:var(--sage)}
+.evs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:16px}
+.ev{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;border-radius:16px;padding:14px;min-height:118px;background:var(--card);border:1px solid var(--line);font-weight:400}
+.ev:hover{border-color:var(--ink)}
+.ev.on{background:var(--card);color:var(--ink);border-color:var(--o);box-shadow:inset 0 0 0 1px var(--o)}
+.ev svg{width:30px;height:30px}
+.ev b{font:500 15px/1.25 Inter,sans-serif}
+.ev span{font:11px Inter,sans-serif;color:var(--mut)}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(12px,2vw,20px)}
+@media(max-width:860px){.bill{grid-template-columns:minmax(0,1fr)}}
+.big{font:500 clamp(44px,6vw,68px)/1 Inter,sans-serif;letter-spacing:-.04em;color:var(--owe)}
+.cmp{margin:16px 0}
+.cmp div{display:grid;grid-template-columns:140px minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.cmp b{height:12px;display:block;border-radius:3px;background:var(--owe);transition:width .45s}
+.cmp .g b{background:var(--owed)}.cmp .t b{background:var(--g)}
+.stack{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:12px 0 8px}
+.stack i{display:block;height:100%;transition:width .45s;border-right:2px solid var(--card);cursor:pointer}
+.stack i:hover{filter:brightness(1.08)}
+.pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:2px 18px}
+.pay div{display:flex;align-items:center;gap:8px;font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
+.pay em{width:10px;height:10px;border-radius:2px;flex:none}
+.pay span{flex:1}.pay b{font:500 13px Inter,sans-serif}
+/* ideas: numbered accordion */
+.ideas{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--line)}
+.idea{border-bottom:1px solid var(--line)}
+.idea summary{list-style:none;cursor:pointer;padding:18px 4px;display:grid;grid-template-columns:44px 36px minmax(0,1fr) 24px;gap:12px;align-items:center}
+.idea summary::-webkit-details-marker{display:none}
+.idea .no{font:12px Inter,sans-serif;color:var(--mut)}
+.idea .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line)}
+.idea .ic svg{width:20px;height:20px}
+.idea h3{margin:0;font-size:clamp(17px,1.8vw,20px);color:var(--mut);transition:color .2s}
+.idea[open] h3,.idea summary:hover h3{color:var(--ink)}
+.idea .pl{font:300 22px/1 Inter,sans-serif;color:var(--mut);transition:transform .2s;text-align:center}
+.idea[open] .pl{transform:rotate(45deg)}
+.idea p{padding:0 4px 20px 104px;font-size:15px;margin:0;max-width:80ch}
+@media(max-width:560px){.idea p{padding-left:4px}.idea summary{grid-template-columns:28px 36px minmax(0,1fr) 20px}}
+.tag{display:inline-block;font:500 11px Inter,sans-serif;color:var(--owe);background:var(--oweS);border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:3px}
+/* map */
+.mapc{position:relative;padding:12px}
+.win{background:var(--ocean);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.wbar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
+.wbar i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.wbar span{margin-left:12px;font:12px Inter,sans-serif;color:var(--mut);background:var(--card);border-radius:6px;padding:2px 10px}
+#map{width:100%;height:auto;display:block;touch-action:manipulation}
+#map .cty{stroke:#fffefb;stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill .4s}
+#map .m{cursor:pointer}
+#map .m:hover{stroke:var(--ink);stroke-width:1.2}
+#map .sel{stroke:var(--ink);stroke-width:2}
+#map .dot{stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+#map .evm{cursor:pointer}
+#map .ring{fill:none;stroke:var(--o);stroke-width:2;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:pulse 2s ease-out infinite}
+#map .evm.on .core{fill:var(--owe)}
+@keyframes pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.6);opacity:0}}
+.mtop{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin:4px 4px 12px}
+.mleg{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut);margin:12px 4px 4px;flex-wrap:wrap}
+.mleg .bar{height:8px;width:min(260px,60vw);border-radius:2px}
+.mleg em{font-style:normal;display:inline-flex;align-items:center;gap:6px}
+.mleg em i{width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--owe);display:inline-block}
+/* method */
+.f{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:8px 0 14px;font:13px/1.75 Inter,system-ui,sans-serif;overflow-x:auto;white-space:pre}
+code{font:13px Inter,sans-serif;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+td{font-variant-numeric:tabular-nums}
+th{font:500 11px Inter,sans-serif;color:var(--mut)}
+th:first-child,td:first-child{text-align:start}
+tbody tr:hover{background:var(--soft)}
+.src{padding-left:22px}.src li{margin:0 0 10px;font-size:15px;padding-left:4px}.src li::marker{font:12px Inter,sans-serif;color:var(--mut)}
+details.own summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.sec{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec p{margin:0}
+footer{background:var(--soft);border-top:1px solid var(--line);color:var(--mut);padding:40px max(5vw,16px);font-size:13px}
+footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer b{color:var(--ink);font-weight:500;font-size:15px}
+
+html{background:#f9f7f2}
+.hero{background:radial-gradient(circle at 88% 8%,rgba(201,123,136,.13),transparent 38%),radial-gradient(circle at 4% 92%,rgba(147,181,157,.16),transparent 40%),radial-gradient(circle at 55% 45%,rgba(93,129,169,.08),transparent 45%)}
+#map-view{background:radial-gradient(circle at 95% 30%,rgba(93,129,169,.08),transparent 40%)}
+
+.card{box-shadow:0 1px 2px rgba(27,35,51,.04),0 12px 32px rgba(27,35,51,.06)}
+.pg{margin-top:clamp(16px,2vw,24px)}
+.pgr{display:grid;grid-template-columns:120px minmax(0,1fr) 170px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pgr .bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;position:relative}
+.pgr .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--g),var(--b));transition:width .45s}
+.pgr b{display:block;font:500 13px Inter,sans-serif;text-align:end}
+.pgr small{display:block;font:11px Inter,sans-serif;color:var(--mut);text-align:end}
+@media(max-width:560px){.pgr{grid-template-columns:84px minmax(0,1fr) 128px}.pgr small{font-size:10px}}
+.ok{font-size:13px;color:var(--acc);margin-top:6px;min-height:1.2em}
+
+.ctl select{margin-top:6px}
+.floor{position:relative;height:16px;border-radius:99px;background:var(--soft);margin:40px 0 32px}
+.floor i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--g),var(--b));transition:width .45s}
+.floor b{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink)}
+.floor b span{position:absolute;top:22px;left:6px;white-space:nowrap;font:500 11px Inter,sans-serif;color:var(--ink)}
+.floor b.pp{background:var(--o)}.floor b.pp span{color:var(--o);top:-22px}
+.rng{font:12px Inter,sans-serif;color:var(--mut);margin:10px 0 0}
+.igrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+@media(max-width:860px){.igrid{grid-template-columns:minmax(0,1fr)}}
+#imap{width:100%;height:auto;display:block;max-height:640px}
+#imap path{stroke:#fffefb;stroke-width:.8;cursor:pointer;transition:fill .4s}
+#imap path:hover{stroke:var(--ink);stroke-width:1.2}
+#imap path.sel{stroke:var(--ink);stroke-width:2}
+.slist div{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1.2fr) 92px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.slist div:hover{background:var(--soft)}
+.slist em{font:11px Inter,sans-serif;color:var(--mut);font-style:normal}
+.slist .bar{height:8px;border-radius:99px;background:var(--soft);position:relative;overflow:hidden}
+.slist .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--g),var(--b));border-radius:99px;transition:width .45s}
+.slist b{font:500 13px Inter,sans-serif;text-align:end}
+.tbw{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.tbw thead th{position:sticky;top:0;background:var(--card)}
+.big2{font:500 clamp(30px,4vw,44px)/1 Inter,sans-serif;letter-spacing:-.03em}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:10px}
+.kv span{display:block;font:11px Inter,sans-serif;color:var(--mut)}
+
+/* ---- simple pass ---- */
+body{font-size:16px;line-height:1.6}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+h1{font-weight:700;font-size:clamp(32px,4.2vw,50px);line-height:1.1}
+h1 span{color:var(--mut);font-weight:600}
+h2{font-weight:700;font-size:clamp(26px,3vw,34px);line-height:1.15}
+h3{font-weight:600}
+p{text-wrap:pretty}
+.figs b,.sum b,.det dd,.big,.big2{font-weight:700;letter-spacing:-.03em}
+.figs b,.sum b,.det dd,.big,.big2,.nm s,.ctl output,.pgr b,.pgr small,.slist b,table td,.rng{font-variant-numeric:tabular-nums}
+.figs span,.sum span,.det dt,.leg,.mleg,.kv span,.nm s{font-size:12.5px}
+.card,.figs{border-radius:16px}
+#sR,.wbar,#pin,#undo,#pinNote{display:none}
+.sum b{font-size:clamp(18px,2.1vw,24px);white-space:nowrap}
+#map .cty{stroke:#fffefb;stroke-width:.5}
+#map .m:hover,#map .sel{stroke:#fffefb;stroke-width:.5}
+#mTop path,#imap .ov{fill:none;stroke:var(--ink);vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round}
+#mHov,#iHov{stroke-width:1.8}
+#mSelO,#iSelO{stroke-width:2.4}
+#imap path[data-s]{vector-effect:non-scaling-stroke;stroke:#fffefb;stroke-width:.8}
+#imap path[data-s]:hover,#imap path.sel{stroke:#fffefb;stroke-width:.8}
+#imap path[data-s]:hover,#map .m:hover{filter:brightness(.95)}
+.scaleBox{cursor:pointer}
+.hint{font-size:13px;color:var(--mut);margin:10px 2px 0}
+#iBack{margin-top:8px}
+.adv{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.adv summary,.res>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.adv summary::after,.res>summary::after{content:"+";font-size:20px;color:var(--mut);transition:transform .2s}
+.adv[open] summary::after,.res[open]>summary::after{transform:rotate(45deg)}
+.adv summary::-webkit-details-marker,.res>summary::-webkit-details-marker{display:none}
+.res{margin-top:16px}
+.res>summary{font-size:16px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,20px);margin-top:clamp(20px,3vw,32px)}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.steps b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-size:14px;margin-bottom:10px}
+.steps div:nth-child(1) b{background:var(--o)}.steps div:nth-child(2) b{background:var(--b)}.steps div:nth-child(3) b{background:var(--g)}
+.steps h3{font-size:18px;margin-bottom:4px}.steps p{margin:0;color:#4a5261;font-size:15px}
+
+
+/* ===================== modern pass ===================== */
+:root{--card:#fffefb;--ink:#1b2333;--mut:#6b7280;--line:rgba(27,35,51,.11);--soft:#f1efe9;--track:#e6e3dc;--r:20px;
+--sh:0 1px 2px rgba(27,35,51,.05),0 12px 32px -14px rgba(27,35,51,.18);--ease:cubic-bezier(.2,.8,.2,1)}
+body{font-family:Inter,system-ui,sans-serif;font-weight:400;font-size:16px;line-height:1.6;letter-spacing:-.011em;font-feature-settings:"cv11","ss01","ss03";color:var(--ink)}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-optical-sizing:auto;font-weight:500;letter-spacing:-.022em;font-style:normal}
+h1{font-size:clamp(36px,4.6vw,58px);line-height:1.04;margin-bottom:.4em}
+h1 span{font-weight:400;color:#97a0ad}
+h2{font-size:clamp(28px,3.2vw,40px);line-height:1.08;margin-bottom:.35em}
+h3{font-family:Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.018em}
+.band{padding-block:clamp(48px,6.5vw,92px)}
+.band>.in>p.mut{font-size:17px;color:#555e6c;max-width:60ch;margin-bottom:1.5em}
+a{text-underline-offset:3px;text-decoration-thickness:1px}
+/* kicker */
+.kicker{display:inline-flex;align-items:center;gap:9px;font-size:13px;font-weight:500;color:#555e6c;background:rgba(255,253,248,.75);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;margin:0 0 22px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.kicker i{width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 0 3px rgba(147,181,157,.22)}
+/* numbers */
+.figs b,.sum b,.det dd,.big,.big2{font-family:Inter,system-ui,sans-serif;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.figs b{font-size:clamp(30px,3.3vw,42px)}
+.big{font-size:clamp(52px,7vw,80px);letter-spacing:-.05em}
+.sum b{font-size:clamp(19px,2.1vw,25px)}
+.figs span,.sum span,.det dt,.kv span{font-size:12.5px;color:var(--mut);font-weight:500;letter-spacing:-.005em}
+/* surfaces */
+.card,.figs,.steps>div,.ideas{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.hero{background:radial-gradient(60% 50% at 90% 0%,rgba(201,123,136,.11),transparent 70%),radial-gradient(50% 50% at 0% 100%,rgba(147,181,157,.13),transparent 70%),radial-gradient(40% 40% at 55% 40%,rgba(93,129,169,.06),transparent 70%)}
+.billband{background:linear-gradient(180deg,#eff0ec,#f3f2ed)}
+/* nav: glass pill with active section */
+.nav{top:14px}
+.nav .in{background:rgba(255,253,248,.8);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border:1px solid var(--line);border-radius:999px;padding:5px;box-shadow:var(--sh);gap:2px;scrollbar-width:none}
+.nav .in::-webkit-scrollbar{display:none}
+.nav b{font-family:Inter,sans-serif;font-weight:600;font-size:14.5px;letter-spacing:-.02em;padding:0 10px 0 6px;margin-right:2px}
+.nav b i{width:18px;height:18px;border-radius:50%}
+.nav a{border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:500;color:var(--mut);transition:color .2s,background .25s}
+.nav a:hover{background:rgba(27,35,51,.05);color:var(--ink)}
+.nav a.act{background:var(--ink);color:#f9f7f2}
+/* generic buttons */
+button{border-radius:999px;min-height:38px;padding:0 16px;font:500 14px/1 Inter,system-ui,sans-serif;letter-spacing:-.01em;border:1px solid var(--line);background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(27,35,51,.06);transition:background .2s,border-color .2s,box-shadow .2s,color .2s}
+button:hover{border-color:rgba(27,35,51,.28)}
+/* segmented controls */
+.pre{display:inline-flex;flex-wrap:nowrap;gap:2px;background:var(--track);border-radius:999px;padding:3px;max-width:100%;overflow-x:auto;scrollbar-width:none;vertical-align:middle}
+.pre::-webkit-scrollbar{display:none}
+.pre button{flex:none;min-height:32px;border:0;background:transparent;box-shadow:none;border-radius:999px;padding:0 14px;font-size:13.5px;color:#4a5261;white-space:nowrap}
+.pre button:hover{background:rgba(255,255,255,.6);color:var(--ink)}
+.pre button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(27,35,51,.14),0 3px 10px -3px rgba(27,35,51,.16)}
+#presets{display:grid;grid-template-columns:1fr 1fr;border-radius:14px;width:100%}
+#presets button{border-radius:11px;padding:0 8px}
+.pre:has(#pin){display:none}
+.mtop{margin:2px 2px 14px}
+/* hero chips */
+.pick{gap:6px}
+.chip{border-radius:999px;min-height:36px;padding:0 15px;font-weight:500;font-size:14px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(27,35,51,.06)}
+.chip:hover{border-color:rgba(27,35,51,.28)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#f9f7f2}
+/* fields */
+.srch input,select,input[type=number]{background-color:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(27,35,51,.05);font-family:Inter,system-ui,sans-serif;transition:border-color .2s,box-shadow .2s}
+.srch input{border-radius:999px;padding-block:11px}
+.srch input:focus,select:focus,input[type=number]:focus{outline:none;border-color:var(--b);box-shadow:0 0 0 4px rgba(93,129,169,.14)}
+select{-webkit-appearance:none;appearance:none;border-radius:12px;padding:11px 40px 11px 14px;font-size:15px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center}
+/* sliders */
+input[type=range]{height:30px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--b) var(--p,50%),var(--track) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--b)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 1px rgba(27,35,51,.14),0 2px 6px rgba(27,35,51,.22);transition:transform .15s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(27,35,51,.14),0 2px 6px rgba(27,35,51,.22)}
+.ctl output,#farO,#vslO{background:var(--soft);border:0;border-radius:999px;padding:0 10px;line-height:24px;font:500 12.5px/24px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.ctl label{font-weight:600;font-size:14px}
+#farO,#vslO{align-self:flex-start;flex:none;white-space:nowrap;height:24px}
+label[for=far],label[for=vsl]{gap:10px;font-weight:600!important}
+/* scale card */
+.scaleBox{padding:clamp(16px,2vw,24px)}
+.sum{border-top:1px solid var(--line)}
+/* stats strip */
+.figs{padding:clamp(20px,2.6vw,30px)}
+.figs b::before{width:8px;height:8px;margin-bottom:14px}
+/* steps */
+.steps>div{padding:22px 22px 20px}
+.steps b{width:32px;height:32px;font-weight:600;margin-bottom:14px}
+.steps h3{font-size:17px}
+/* map */
+.mapc{padding:14px}
+.win{border:0;border-radius:14px}
+.mleg{font-size:12.5px}
+.hint{margin-top:6px}
+/* ledger */
+.r{border-radius:10px;min-height:36px;transition:background .15s;box-shadow:none;line-height:1.2}
+.r:hover{background:var(--soft)}
+.r.sel{background:#fff;box-shadow:inset 0 0 0 1.5px var(--b),0 6px 16px -8px rgba(93,129,169,.45)}
+.nm{font-size:13px;font-weight:500}
+.nm s{font-weight:500}
+.det{border-top-color:var(--line)}
+.split{height:6px}
+/* pledges */
+.pgr{padding:10px 0;border-bottom-color:var(--line)}
+.pgr .bar{height:8px;background:var(--track)}
+#pgRows:not(.all) .more{display:none}
+.more-btn{margin-top:14px}
+/* floor */
+.floor{height:12px;background:var(--track)}
+/* events */
+.ev{border-radius:16px;box-shadow:0 1px 2px rgba(27,35,51,.06);transition:transform .2s var(--ease),box-shadow .2s,border-color .2s;padding:16px;min-height:120px}
+.ev:hover{transform:translateY(-2px);box-shadow:var(--sh);border-color:rgba(27,35,51,.2)}
+.ev.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--o),0 10px 24px -12px rgba(201,123,136,.45)}
+.ev b{font-weight:600;font-size:15px}
+.stack{border-radius:10px;height:30px}
+.bill{align-items:start}
+/* India */
+.slist div{border-radius:8px;padding-inline:6px}
+/* ideas */
+.ideas{padding:4px clamp(12px,2vw,22px);border-top:1px solid var(--line)}
+.idea:last-child{border-bottom:0}
+.idea summary{padding:18px 2px}
+.idea h3{color:var(--ink);font-size:clamp(16px,1.7vw,18px)}
+.idea .ic{border-radius:50%;background:var(--soft);border:0}
+.idea summary:hover .ic{background:var(--track)}
+.idea .no{font-variant-numeric:tabular-nums}
+/* method, sources, footer */
+.res>summary{min-height:44px}
+.src li a{text-decoration-color:rgba(93,129,169,.45)}
+.src li a:hover{color:var(--owed)}
+footer{background:transparent;border-top:1px solid var(--line)}
+/* reveal on scroll */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rv.shown{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}}
+/* phone */
+@media(max-width:600px){
+ .band{padding-block:44px}
+ h1{font-size:34px}
+ .pick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*max(5vw,16px));padding:2px max(5vw,16px) 4px}
+ .pick::-webkit-scrollbar{display:none}
+ .chip{flex:none}
+ .figs{grid-template-columns:1fr 1fr;gap:20px 16px}
+ .figs div,.figs div+div{border:0;padding:0;margin:0}
+ .figs b{font-size:28px}
+ .nav{padding:0 10px}
+ .nav .in{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+ .mtop{flex-direction:column;align-items:stretch}
+ .mtop .pre{align-self:flex-start}
+ .seg{flex-direction:column;align-items:stretch}
+ #filt{align-self:flex-start}
+ .seg .srch{flex:none;width:100%}
+ .sum div{padding:12px 6px 0}
+ .sum b{font-size:17px;white-space:normal}
+}
+
+/* ===== palette: navy, slate grey, wine, sage, gold ===== */
+:root{--o:#8e3b46;--g:#6f8f72;--b:#1f3b63;--owe:#8e3b46;--oweS:#f3e5e6;--owed:#1f3b63;--owedS:#e3e9f1;--acc:#b08d3c;
+--ink:#1b2333;--mut:#6b7280;--line:rgba(27,35,51,.10);--soft:#f1efe9;--track:#e6e3dc;--card:#fffefb;--bg:#f9f7f2;
+--mapNo:#e8e5df;--mapMid:#f1efe9;--ocean:#e8ecf0;--sage:#eef1ec;--panel:#fffefb}
+.floor i,.pgr .bar i,.slist .bar i{background:linear-gradient(90deg,#b6cae0,var(--b))}
+.cmp .t b{background:#9aa0a8}
+.nav b i{background:conic-gradient(from 200deg,var(--b),var(--g),var(--acc),var(--o),var(--b))}
+
+/* ===== lighter palette: steel blue, dusty rose, sage, pale gold, soft slate ===== */
+:root{--b:#5d81a9;--o:#c97b88;--g:#93b59d;--acc:#cfae62;
+--owed:#4d729c;--owe:#b8687a;--owedS:#e6edf5;--oweS:#f6e6e9;
+--ink:#2e3748;--mut:#7b8392;--line:rgba(46,55,72,.10);--soft:#f2f0ea;--track:#e9e6df;
+--bg:#f9f7f2;--card:#fffefc;--mapNo:#ebe8e2;--mapMid:#f3f1ec;--ocean:#edf1f5}
+html,:root,:root[data-theme=light],:root[data-theme=dark]{background:#f9f7f2}
+h1 span{color:#a2a9b5}
+.nav a.act{background:#e3eaf3;color:#3e6290}
+.chip.on{background:#e3eaf3;border-color:#b6cae0;color:#3e6290}
+.pre button.on{color:#3e6290}
+#beam rect{fill:#5b6577}
+.tip{background:#2e3748}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="in"><b><i></i>L&amp;D ledger</b><a href="#map-view">Map</a><a href="#ledger">Ledger</a><a href="#pledges">Pledges</a><a href="#bill">Disaster bill</a><a href="#india">India</a><a href="#ideas">Ideas</a><a href="#method">Method</a><a href="#sources">Sources</a></div></nav>
+
+<header class="band hero">
+<div class="in">
+<div class="hgrid">
+<div>
+<p class="kicker"><i></i>Interactive prototype · 192 countries</p>
+<h1>A fair bill for climate loss and damage. <span>Who caused it, who can pay and who is owed, in one open ledger.</span></h1>
+<p class="lead" id="lead"></p>
+<div class="pick" id="chips"></div>
+<div class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" list="cl" placeholder="Weigh any of 192 countries…" aria-label="Choose a country to weigh"><datalist id="cl"></datalist></div>
+</div>
+<div class="card scaleBox">
+<svg id="scale" viewBox="0 0 440 290" role="img" aria-label="Balance scale of what the chosen country owes and is owed">
+<defs><linearGradient id="gp" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#efeee9"/><stop offset="1" stop-color="#c9c6bf"/></linearGradient></defs>
+<ellipse cx="220" cy="272" rx="120" ry="10" fill="var(--line)"/>
+<path d="M190 270 L250 270 L236 250 L204 250Z" fill="url(#gp)"/>
+<rect x="215" y="62" width="10" height="190" rx="5" fill="url(#gp)"/>
+<circle cx="220" cy="60" r="11" fill="var(--acc)"/>
+<g id="beam"><rect x="60" y="55" width="320" height="10" rx="5" fill="var(--ink)" opacity=".7"/></g>
+<g id="panL"></g><g id="panR"></g>
+<circle cx="220" cy="60" r="5" fill="var(--card)"/>
+</svg>
+<div class="sum">
+<div><span>Owes</span><b class="neg" id="sD">–</b></div>
+<div><span>Is owed</span><b class="pos" id="sC">–</b></div>
+<div><span>Net</span><b id="sN">–</b></div>
+</div>
+<p class="rng" id="sR"></p>
+</div>
+</div>
+<div class="figs" aria-label="The fund in numbers">
+<div><b>$822.7m</b><span>pledged to the loss and damage fund by 31 Jul 2026</span></div>
+<div><b>$485.8m</b><span>actually paid in</span></div>
+<div class="hot"><b>$2.8bn</b><span>requested by 119 countries, with $342m available</span></div>
+<div class="hot"><b>0.45%</b><span>of Nepal's $4.77bn flood recovery need met by the fund's $21.6m</span></div>
+</div>
+<div class="steps" aria-label="How it works"><div><b>1</b><h3>Every country owes</h3><p>Countries that have polluted more, and have more money, pay a bigger share of the yearly bill.</p></div><div><b>2</b><h3>Every country is owed</h3><p>Countries hit harder by floods, storms, droughts and heat, and with less money to recover, receive more.</p></div><div><b>3</b><h3>Subtract one from the other</h3><p>Red means a country pays more than it gets. Blue means it gets more than it pays.</p></div></div>
+</div>
+</header>
+
+<section class="band" id="map-view" style="padding-top:8px">
+<div class="in">
+<h2>The ledger on a map</h2>
+<p class="mut">Red countries should pay more than they receive. Blue countries should receive more than they pay. Hover over a country to see its numbers, tap it to zoom in, and tap a pulsing circle to see the bill for a real disaster.</p>
+<div class="card mapc">
+<div class="mtop"><div class="pre" id="mMet"></div><div class="pre" id="mZoom"></div></div>
+<div class="win"><div class="wbar"><i style="background:var(--o)"></i><i style="background:var(--g)"></i><i style="background:var(--b)"></i><span>ledger · world</span></div><svg id="map" viewBox="0 0 960 470" role="img" aria-label="World map coloured by each country's loss and damage balance"><g id="mBase"></g><g id="mDots"></g><g id="mTop"><path id="mSelO" d="M0 0"/><path id="mHov" d="M0 0"/></g><g id="mEv"></g></svg></div>
+<div class="mleg"><span id="mLo"></span><span class="bar" id="mBar"></span><span id="mHi"></span><em><i></i>Disasters with a bill</em></div>
+<p class="hint">Tap a country to zoom in. Tap it again, tap the sea, or press World to zoom out.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="ledger">
+<div class="in">
+<h2>Who owes, who is owed</h2>
+<p class="mut">Red bars show what each country should pay every year. Blue bars show what it should receive. Pick a starting point on the left, or tap a country to put it on the scale.</p>
+<div class="wrap">
+<div class="card ctl">
+<div class="pre" id="presets"></div>
+<label for="pool">Yearly loss from climate change <output id="poolO"></output></label>
+<input type="range" id="pool" min="50" max="1000" step="10">
+<small>Estimates for 2030 run from $290bn to $580bn a year in developing countries.</small>
+<details class="adv"><summary>More settings</summary>
+<label for="em">Emissions counted</label>
+<select id="em"><option value="c1850L">Since 1850, fossil + land use</option><option value="c1850F">Since 1850, fossil only</option><option value="c1990L">Since 1990, fossil + land use</option><option value="c1990F">Since 1990, fossil only</option><option value="cons">Since 1990, consumption-based</option></select>
+<label for="a">Who caused it vs who can pay <output id="aO"></output></label>
+<input type="range" id="a" min="0" max="1" step="0.05">
+<label for="h">Historical vs current emissions <output id="hO"></output></label>
+<input type="range" id="h" min="0" max="1" step="0.05">
+<label for="t">Income below which people pay nothing <output id="tO"></output></label>
+<input type="range" id="t" min="0" max="20" step="0.5">
+<small>Per person, in 2011 dollars. Pollution from people below this line counts as survival.</small>
+<label for="gini">Inequality inside countries <output id="giniO"></output></label>
+<input type="range" id="gini" min="0.25" max="0.6" step="0.01">
+<small>So that rich people in poor countries still count.</small>
+<label for="cb">Who is owed, based on</label>
+<small>Recorded harm blends losses, deaths and people affected in weather and climate disasters (EM-DAT, 2010–22).</small><select id="cb"><option value="harm">Recorded disaster harm</option><option value="human">Deaths and people affected</option><option value="pop">Population (old method)</option></select>
+<label for="k">Extra weight for the most at-risk <output id="kO"></output></label>
+<input type="range" id="k" min="0" max="3" step="0.25">
+</details>
+<label for="who">Who may be asked to pay</label>
+<select id="who"><option value="all">Every country, by formula</option><option value="dev">Developed countries only (today's practice)</option></select>
+<div class="pre" style="margin-top:16px"><button id="pin">Pin this scenario</button><button id="undo" disabled>Undo</button></div>
+<small id="pinNote" style="margin-top:6px"></small>
+</div>
+<div class="card">
+<div class="seg"><span id="filt" class="pre"></span><div class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" placeholder="Filter countries" aria-label="Filter countries"></div></div>
+<div class="leg"><span><i style="background:var(--owe)"></i>Owes</span><span><i style="background:var(--owed)"></i>Is owed</span><span><i style="background:var(--acc);border-radius:50%"></i>South Asia</span><span>$bn a year</span></div>
+<div class="rows" id="rows"></div>
+<div class="det" id="det"></div>
+</div>
+</div>
+
+<div class="card pg">
+<div class="sec"><div><h3 style="margin:0">Do the poorest countries get enough?</h3><p class="mut" style="font-size:15px">The fund has promised at least half its money to the 79 poorest countries and small island nations. The bar shows how much of the money they would get here.</p></div></div>
+<div class="floor"><i id="flI"></i><b style="left:50%"><span>Promised 50%</span></b><b class="pp" style="left:60.8%"><span>Asked for so far 60.8%</span></b></div>
+<p id="flT"></p>
+</div>
+
+<div class="card pg" id="pledges">
+<div class="sec"><div><h3 style="margin:0">Promises so far, compared with a fair share</h3><p class="mut" style="font-size:15px">What each country has promised the fund since 2023, as a share of what this ledger says it should pay every year.</p></div><button id="copy">Copy scenario summary</button></div>
+<div id="pgRows"></div>
+<button id="pgMore" class="more-btn"></button>
+<p class="ok" id="copyMsg" aria-live="polite"></p>
+<p class="note">Pledges from the NRDC Climate Funds Pledge Tracker (updated 3 Nov 2026), in US dollars. One-off totals, not yearly amounts. The European Union's own $27.4m is not shown because it has no single fair share here.</p>
+</div>
+</div>
+</section>
+
+<section class="band billband" id="bill">
+<div class="in">
+<h2>The disaster bill</h2>
+<p class="mut">Pick a real disaster. The part of the damage caused by climate change becomes a bill, shared among countries in the same way.</p>
+<div class="evs" id="evs"></div>
+<div class="bill">
+<div class="card">
+<p class="note" id="evNote"></p>
+<label for="far" style="display:flex;justify-content:space-between;font-size:14px;font-weight:500;margin-top:10px">Share of damage caused by climate change <output id="farO" style="color:var(--owe);font-weight:500"></output></label>
+<input type="range" id="far" min="0" max="1" step="0.05">
+<small class="note" id="farNote"></small>
+<label for="neld" style="display:block;font-size:14px;font-weight:500;margin:14px 0 6px">Loss of life and other non-economic loss</label>
+<select id="neld"><option value="0">Not given a price (shown in human terms)</option><option value="u">One value per life, same everywhere</option><option value="i">Value scaled by income (shows the bias)</option></select>
+<label for="vsl" style="display:flex;justify-content:space-between;font-size:14px;font-weight:500;margin-top:14px">Value per life lost <output id="vslO" style="color:var(--owed);font-weight:500"></output></label>
+<input type="range" id="vsl" min="0.5" max="10" step="0.5">
+<div id="custom" hidden>
+<label for="cd" style="display:block;font-size:14px;font-weight:500;margin:12px 0 6px">Damage and recovery need ($bn)</label><input type="number" id="cd" min="0" step="0.1">
+<label for="cx" style="display:block;font-size:14px;font-weight:500;margin:12px 0 6px">Deaths and missing</label><input type="number" id="cx" min="0" step="1">
+</div>
+</div>
+<div class="card">
+<div class="note">Bill for the share caused by climate change</div>
+<div class="big" id="bigBill">–</div>
+<p class="rng" id="billR"></p>
+<p id="human" style="margin-top:8px"></p>
+<div class="cmp" id="cmp"></div>
+<h3 style="margin-top:18px">Who pays this bill</h3>
+<div class="stack" id="stack"></div>
+<div class="pay" id="pay"></div>
+<p class="note" id="paynote" style="margin-top:10px"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="india">
+<div class="in">
+<h2>Inside India: where the credit could go</h2>
+<p class="mut">India's share, split among its states. States with more people, more climate risk and lower incomes get more. Tap a state to zoom in.</p>
+<div class="igrid">
+<div class="card">
+<div class="pre" id="iMet" style="margin-bottom:10px"></div>
+<svg id="imap" role="img" aria-label="Map of Indian states coloured by their share of India's credit"></svg>
+<button id="iBack" hidden>Show all of India</button>
+<div class="mleg"><span id="iLo"></span><span class="bar" id="iBar"></span><span id="iHi"></span></div>
+<p class="note">Boundaries are approximate and not an authoritative depiction. Map: SVG Maps India (CC BY 4.0).</p>
+</div>
+<div class="card">
+<div class="note">India should receive, every year</div>
+<div class="big2 pos" id="iTot">–</div>
+<div class="kv" id="iSel"></div>
+<h3 style="margin-top:18px">Largest shares</h3>
+<div class="slist" id="iList"></div>
+<p class="note" style="margin-top:10px">Vulnerability: DST common-framework assessment (IIT Guwahati, IIT Mandi, IISc), 2019–20; union territories were not assessed and take the median. Income: per person net state domestic product, latest year 2021–22 to 2023–24 (Economic Survey 2024–25). Population: Census 2011.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="ideas">
+<div class="in">
+<h2>Nine ideas for the gap nobody has filled</h2>
+<p class="mut">There is still no agreed way to define loss and damage, decide who receives, or decide who pays. The fund relies on countries applying for money and on voluntary pledges, and its 2027 replenishment will be a pledging conference. These ideas replace case-by-case discretion with rules the Global South can defend. Tap any idea to open it.</p>
+<div class="ideas" id="ideaList"></div>
+</div>
+</section>
+
+<section class="band" id="method">
+<div class="in">
+<h2>How the numbers are made</h2>
+<div class="card">
+<p><b>What a country should pay</b> depends on how much carbon it has put into the air since 1850 and how much money its people have. Pollution and income of people below a basic living standard are not counted, so poor people never pay.</p>
+<p><b>What a country is owed</b> depends on the harm it has actually suffered in floods, storms, droughts and heat: money lost, lives lost and people affected. Poorer and more at-risk countries get extra weight.</p>
+<p style="margin:0"><b>The balance</b> is one minus the other. The yearly total, $400bn by default, is an estimate of climate damage in developing countries. You can change it with the first slider.</p>
+</div>
+<details class="card res"><summary>For researchers: formulas, limits and the full data</summary>
+<p>Everything is computed in your browser from the table below, with no hidden weights. For each country with population P, income per person Y (PPP, 2011 dollars), threshold T and inequality G:</p>
+<div class="f">σ        = √2 · Φ⁻¹((G+1)/2)                      income spread inside a country (lognormal)
+above    = 1 − Φ(z − σ),  z = (ln T − ln Y + σ²/2)/σ   share of income held above the threshold
+E        = h·historical share + (1−h)·2023 share   emissions, by the measure you choose
+R        = E · above                                 responsibility; survival emissions exempt
+C        = P · [Y·above − T·(1 − Φ(z))]               capacity: income above the threshold
+RCI      = a·R/ΣR + (1−a)·C/ΣC                       share of every bill
+harm     = ⅓·losses/Σ + ⅓·deaths/Σ + ⅓·affected/Σ    EM-DAT weather and climate disasters, 2010–22 average
+need     = harm · V^k · T/(T + Y)                    V = ND-GAIN vulnerability
+debit    = total · RCI    credit = total · need/Σneed    net = credit − debit</div>
+<p>The disaster bill is <code>damage × share caused by climate change + deaths × value per life × the same share</code>, split by RCI. The responsibility and capacity index follows the Greenhouse Development Rights framework, including its treatment of rich minorities in poor countries; the credit side and the netting are new here.</p>
+<p><b>Ranges.</b> The ranges shown beside the scale and the bill come from 200 runs with each setting moved randomly around your choice (who caused it ±0.2, historical weight ±0.2, threshold ±33%, vulnerability priority ±0.5, Gini ±0.05; for the bill, the climate-change share ±0.15). They show the 10th to 90th percentile.</p>
+<p><b>Known limits.</b> EM-DAT under-records losses in poorer countries and records almost none for many small islands, so the harm measure understates them; deaths and people affected are less biased than dollars. Income for 31 small countries missing from the Maddison data is estimated from World Bank 2017 figures, and 7 countries missing ND-GAIN scores take their group's median; these are marked in the table. The share of each disaster caused by climate change is an assumption informed by World Weather Attribution, which reports changes in intensity or likelihood, not a share of damage.</p>
+<div class="sec" style="margin-top:18px"><h3 style="margin:0">Country data</h3><button id="csv">Copy all data as CSV</button></div>
+<p class="ok" id="csvMsg" aria-live="polite"></p>
+<div class="tbw"><table id="tbl"></table></div>
+</details>
+</div>
+</section>
+
+<section class="band" id="sources">
+<div class="in">
+<h2>Sources</h2>
+<ol class="src">
+<li><a href="https://unfccc.int/sites/default/files/resource/cp2026_07_cma2026_12E.pdf">Report of the FRLD Board to COP31/CMA8</a>: pledges $822.71m, paid in $485.77m, BIM $342m, 176 compliant requests worth $2.8bn from 119 countries, 50% floor for LDCs and SIDS, pipeline 60.8% LDC/SIDS, replenishment from 2027.</li>
+<li><a href="https://www.nrdc.org/resources/climate-funds-pledge-tracker">NRDC Climate Funds Pledge Tracker</a>: pledges by country, compiled from the FRLD and World Bank trustee, updated 3 Nov 2026.</li>
+<li><a href="https://github.com/owid/co2-data">Our World in Data CO2 dataset</a> (Global Carbon Budget): cumulative and annual CO2, fossil and land use, consumption-based CO2, population (UN WPP), and GDP per person (Maddison Project Database 2023, 2011 dollars).</li>
+<li><a href="https://gain.nd.edu/our-work/country-index/">ND-GAIN Country Index</a>: vulnerability scores, latest year 2021.</li>
+<li><a href="https://www.emdat.be/">EM-DAT, CRED / UCLouvain</a>: climatological, hydrological and meteorological disasters by country, 2010–2022 (country profiles export of April 2023).</li>
+<li><a href="https://unctad.org/topic/least-developed-countries/list">UN list of least developed countries</a> (44, December 2024) and the UN list of small island developing states.</li>
+<li><a href="https://dst.gov.in/sites/default/files/Full%20Report%20(1).pdf">DST, Climate Vulnerability Assessment for Adaptation Planning in India Using a Common Framework</a>: state vulnerability index.</li>
+<li><a href="https://indiabudget.gov.in/budget2024-25/economicsurvey/doc/stat/tab111a.pdf">Economic Survey 2024–25, statistical table 1.11</a>: per person net state domestic product.</li>
+<li><a href="https://www.carbonbrief.org/cop31-key-outcomes-agreed-at-the-un-climate-talks-in-antalya">Carbon Brief, COP31 key outcomes</a> and <a href="https://enb.iisd.org/antalya-un-climate-change-conference-cop31-summary">ENB summary of COP31</a>: weak guidance to the fund, the donor-base dispute.</li>
+<li><a href="https://www.downtoearth.org.in/amp/story/climate-change/loss-and-damage-fund-sets-aside-216-million-for-nepal-floods-a-fraction-of-recovery-needs">Down To Earth on the Nepal 2026 floods</a>: 1,451 dead and 5,745 missing, PDNA recovery need $4.77bn, $21.6m set aside.</li>
+<li><a href="https://www.ceew.in/sites/default/files/ceew-how-to-equitably-scale-up-finance-for-the-loss-and-damage-fund.pdf">CEEW, How to equitably scale up finance for the loss and damage fund</a>: responsibility, capability and vulnerability classification.</li>
+<li><a href="https://home.dartmouth.edu/news/2025/04/study-lays-out-scientific-path-recouping-climate-costs">Callahan and Mankin 2025, Nature</a>: attribution of damages to individual fossil fuel companies.</li>
+<li>Pakistan 2022 floods: Government of Pakistan PDNA (damages and losses about $30bn, 1,739 deaths); World Weather Attribution found rainfall up to about 50–75% more intense. Wayanad 2024: World Weather Attribution found the rain about 10% heavier. Cyclone Amphan 2020: loss estimates around $13bn. Markandya and González-Eguino (2019) for the $290–580bn range.</li>
+<li>Greenhouse Development Rights framework (Baer, Athanasiou, Kartha, Kemp-Benedict) for the responsibility and capacity index.</li>
+</ol>
+</div>
+</section>
+<footer><div class="in"><div><b>Loss and damage ledger</b><br>A prototype for discussion. Every figure has a source above; estimates are marked.</div><div class="mono">Data: UNFCCC · NRDC · GCP/OWID · Maddison · ND-GAIN · EM-DAT · DST</div></div></footer>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="map.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const IC={
+wave:'<path d="M3 15c2 0 2-2 4.5-2S10 15 12 15s2.5-2 4.5-2S19 15 21 15M3 19c2 0 2-2 4.5-2S10 19 12 19s2.5-2 4.5-2S19 19 21 19M12 3v8m-3-3 3 3 3-3"/>',
+peak:'<path d="m2 20 7-12 4 6 3-4 6 10z"/><path d="m7.5 10.5 1.5 1.5 2-2"/>',
+storm:'<path d="M20 12a8 8 0 1 1-8-8"/><path d="M15 12a3 3 0 1 1-3-3"/><path d="M12 4c4 0 8 3 8 8"/>',
+slide:'<path d="M3 20h18L14 7l-3 5-2-2z"/><circle cx="16" cy="17" r="1.5"/><circle cx="12" cy="18" r="1"/>',
+pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
+book:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6 9h3m-3 3h3m6-3h3m-3 3h3"/>',
+bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+mtn:'<path d="m2 20 8-14 5 8 2-3 5 9z"/><path d="M8 9.5h4"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+step:'<path d="M3 20h5v-5h5v-5h5V5h3"/>',
+pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+fac:'<path d="M3 21V10l5 3V10l5 3V6h5l1 15z"/>',
+id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4m-4 4h4"/>'
+};
+const svgI=(k,c)=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const EV=[
+{id:"nepal",ic:"peak",n:"Nepal glacier floods",yr:"2026",d:4.77,x:7196,far:.3,frld:.0216,c:"Nepal",note:"Langtang Lirung rock-ice collapse, then floods on the Bhote Koshi and in Kathmandu Valley, Aug–Oct 2026. 1,451 dead and 5,745 missing (ICIMOD). Recovery need $4.77bn (PDNA). The fund set aside $21.6m.",fn:"Attribution found climate change likely intensified the cascade; the share is an assumption."},
+{id:"pak",ic:"wave",n:"Pakistan floods",yr:"2022",d:30.1,x:1739,far:.35,frld:0,c:"Pakistan",note:"A third of the country under water; about 8 million displaced. Damages and losses about $30bn (PDNA). The fund did not yet exist.",fn:"Rainfall up to about 50–75% more intense with warming; the damage share is an assumption."},
+{id:"amphan",ic:"storm",n:"Cyclone Amphan",yr:"2020",d:13,x:128,far:.2,frld:0,c:"India",note:"Super cyclone over the Sundarbans in India and Bangladesh; losses around $13bn, mostly in West Bengal. No international loss and damage finance.",fn:"Assumption; warmer Bay of Bengal waters fuel rapid intensification."},
+{id:"wayanad",ic:"slide",n:"Wayanad landslides",yr:"2024",d:0.26,x:400,far:.1,frld:0,c:"India",note:"Overnight landslides in Mundakkai and Chooralmala, Kerala; over 230 confirmed dead and many missing. Kerala estimated about ₹2,200 crore for recovery.",fn:"Rainfall about 10% heavier with warming (World Weather Attribution)."},
+{id:"custom",ic:"pen",n:"Your own event",yr:"Any",d:5,x:500,far:.3,frld:0,c:"India",note:"Enter the damage and deaths for any event below.",fn:"Set this from an attribution study if one exists."}
+];
+const IDEAS=[
+["book","A double-entry climate ledger","Built above",1,"Give every country both a credit (what it is owed) and a debit (what it owes) from one published formula, then net them. It dissolves the 1992 donor and recipient split that deadlocked COP31: China, the Gulf and Korea come out as net payers by arithmetic, not negotiation, while India shows a small debit and a much larger credit. India can then make a counted solidarity contribution without conceding liability."],
+["bolt","Invoices from each disaster to each emitter","Built above",1,"Within 60 days of a disaster, pair a rapid attribution study with the government damage assessment and publish an itemised bill per emitter. It turns attribution science, now mature enough for court cases, into a standard accounting entry, and shows each disaster how far the fund's grants fall short."],
+["heart","One dignity value for every life","",0,"Standard economics values a life in Nepal at a fraction of one in Norway, which shrinks South Asian claims. Fix one global value for deaths and recognise non-economic losses (sacred groves, Sundarbans livelihoods, languages, graves left behind) through registers kept by communities, never through income-scaled prices."],
+["mtn","A Third Pole insurance compact","",0,"A BIMSTEC-level pool for glacial floods, cloudbursts and Bay of Bengal cyclones that pays automatically when ISRO and ICIMOD satellite data cross agreed triggers. India co-underwrites as the regional first responder; the fund pays premiums for Nepal, Bhutan and Bangladesh, cutting the seven weeks Nepal waited for a board meeting."],
+["sun","A yearly account for slow disasters","",0,"Heat that wipes out working hours, salt creeping into Sundarbans and Indus delta farms, and glacier loss never trigger an emergency request. Let these losses build up in the ledger every year like interest, so the slow disasters that dominate South Asia get paid, not only floods."],
+["step","An automatic rule for who starts paying","",0,"Replace the \"expand the donor base\" red line with a rule: a country starts contributing when its debit exceeds its credit, phasing in over ten years. Everyone can see in advance when India, China or Saudi Arabia would cross, which makes the rule acceptable to both sides of the COP31 split."],
+["pause","A disaster debt pause","",0,"When a disaster's attributed bill passes a set share of GDP, debt payments to official creditors pause automatically and the payments forgone are booked as those creditors' loss and damage contributions. Money moves in days, through a ledger entry instead of a new pledge."],
+["fac","A fossil fuel company tier","",0,"Callahan and Mankin's 2025 Nature study traced trillions of dollars of heat damage to individual fossil fuel companies. Add a company column to the ledger and route windfall-profit or extraction levies into the fund in proportion to each company's attributed share."],
+["id","A loss passport for people on the move","",0,"Displaced households in Assam, Sindh or coastal Bangladesh carry a portable, privacy-protected record of verified losses that unlocks direct cash wherever they move, including across borders. It gives non-economic and migration losses a person-level home that national requests miss."]
+];
+
+const PRE={"Balanced":{a:.6,h:.7,t:7.5,k:1.5,who:"all",em:"c1850L",cb:"harm",gini:.4},"Polluter pays":{a:1,h:1,t:0,k:1,who:"all",em:"c1850F",cb:"harm",gini:.4},"Ability to pay":{a:0,h:.5,t:7.5,k:1.5,who:"all",em:"c1850L",cb:"harm",gini:.4},"Today's practice":{a:.6,h:1,t:7.5,k:1.5,who:"dev",em:"c1850L",cb:"harm",gini:.4}};
+const PAL=["#5d81a9","#c97b88","#88a7c9","#93b59d","#d3b46c","#e4b6bd","#b6cae0","#bfd4c5","#e8d7a8","#bcc1c9"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const fm=v=>{const a=Math.abs(v);return (v<0?"−":"")+"$"+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a>=1?a.toFixed(2):a>=.01?a.toFixed(3):a.toFixed(4))+"bn"};
+const fmm=v=>{const a=Math.abs(v);return a<1?"$"+(a*1000).toFixed(a*1000<10?1:0)+"m":fm(v)};
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const D=(window.CTRY||[]).map(o=>({...o}));
+const has=(r,k)=>(r.g||"").includes(k);
+const grp=r=>[has(r,"D")?"Developed":"",has(r,"L")?"Least developed":"",has(r,"I")?"Small island":"",has(r,"S")?"South Asia":""].filter(Boolean).join(", ")||"Other";
+let S={pool:400,a:.6,h:.7,t:7.5,k:1.5,who:"all",em:"c1850L",cb:"harm",gini:.4,f:"big",sel:"India",ev:"nepal",far:.3,neld:"u",vsl:1.5,cd:5,cx:500,p:"Balanced",rq:"",met:"net",zoom:"World",im:"share",ist:"up"};
+try{Object.assign(S,JSON.parse(localStorage.getItem("ldl2")||"{}"))}catch(e){}
+if(!D.find(r=>r.n===S.sel))S.sel="India";
+let PIN=null,HIST=[];
+const save=()=>{try{localStorage.setItem("ldl2",JSON.stringify(S))}catch(e){}};
+const snap=()=>{HIST.push(JSON.stringify(S));if(HIST.length>40)HIST.shift();$("undo").disabled=false};
+/* maths */
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+const Phi=x=>x===-Infinity?0:x===Infinity?1:0.5*(1+erf(x/Math.SQRT2));
+function invPhi(p){const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+const EMK={c1850L:["cL","nL"],c1850F:["cF","nF"],c1990L:["rL","nL"],c1990F:["rF","nF"],cons:["rC","nF"]};
+const tot=(rows,k)=>rows.reduce((s,r)=>s+(r[k]||0),0);
+const TL=tot(D,"ls")||1,TD=tot(D,"dd")||1,TA=tot(D,"af")||1,TP=tot(D,"pop")||1;
+function calc(P){P=P||S;const T=P.t,sig=Math.SQRT2*invPhi((P.gini+1)/2),em=EMK[P.em]||EMK.c1850L;
+const rows=D.map(c=>{const mu=Math.log(Math.max(c.y,.1))-sig*sig/2;const z=T>0?(Math.log(T)-mu)/sig:-Infinity;const above=1-Phi(z-sig),ps=1-Phi(z);
+const E=P.h*c[em[0]]+(1-P.h)*c[em[1]];const pays=P.who==="all"||has(c,"D");
+const base=P.cb==="pop"?c.pop/TP:P.cb==="human"?(c.dd/TD+c.af/TA)/2:(c.ls/TL+c.dd/TD+c.af/TA)/3;
+return {...c,above,E,R:pays?E*above:0,C:pays?c.pop*Math.max(0,c.y*above-T*ps):0,need:base*Math.pow(c.v,P.k)*(T+0.5)/(T+0.5+c.y)}});
+const sR=tot(rows,"R")||1,sC=tot(rows,"C")||1,sN=tot(rows,"need")||1;
+rows.forEach(r=>{r.rci=P.a*r.R/sR+(1-P.a)*r.C/sC;r.debit=P.pool*r.rci;r.credit=P.pool*r.need/sN;r.net=r.credit-r.debit});
+return rows}
+/* uncertainty: 200 seeded runs */
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pct=(arr,p)=>{const s=[...arr].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+let uT=0;
+function uncertainty(){clearTimeout(uT);uT=setTimeout(()=>{const R=rng(7),n=S.sel,out={d:[],c:[],n:[],r:[]};
+for(let i=0;i<200;i++){const P={...S,a:cl(S.a+(R()-.5)*.4,0,1),h:cl(S.h+(R()-.5)*.4,0,1),t:Math.max(0,S.t*(0.67+R()*0.66)),k:cl(S.k+(R()-.5),0,3),gini:cl(S.gini+(R()-.5)*.1,.2,.65)};
+const rows=calc(P),c=rows.find(x=>x.n===n);if(c){out.d.push(c.debit);out.c.push(c.credit);out.n.push(c.net)}const e=billBase();if(e){const far=cl(S.far+(R()-.5)*.3,0,1);out.r.push(e.d*far+e.x*e.vpl/1000*far)}}
+$("sR").textContent=`Range over 200 nearby settings: owes ${fm(pct(out.d,.1))}–${fm(pct(out.d,.9))}, is owed ${fm(pct(out.c,.1))}–${fm(pct(out.c,.9))}.`;
+if(out.r.length)$("billR").textContent=`Likely range ${fm(pct(out.r,.1))} to ${fm(pct(out.r,.9))}`;},120)}
+/* animated numbers */
+const cur={};
+function tween(el,to,f){const from=cur[el.id]??to;cur[el.id]=to;if(RM||from===to){el.textContent=f(to);return}const t0=performance.now();const step=()=>{const t=performance.now();const p=Math.max(0,Math.min(1,(t-t0)/450)),e=1-(1-p)**3;el.textContent=f(from+(to-from)*e);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+/* scale */
+let ang=0,angT=0,raf=0,mL=0,mR=0,wob=0,wobV=0,wobRaf=0,lastW=0;
+function wstep(){wobV+=-.07*wob;wobV*=.93;wob+=wobV;drawScale();if(Math.abs(wob)<.03&&Math.abs(wobV)<.03){wob=0;wobV=0;drawScale();wobRaf=0;return}wobRaf=requestAnimationFrame(wstep)}
+function wobble(k,force){if(RM)return;const n=performance.now();if(!force&&n-lastW<1100)return;lastW=n;wobV+=(Math.random()<.5?-1:1)*k;if(!wobRaf)wobRaf=requestAnimationFrame(wstep)}
+function wNear(e){const bx=document.querySelector(".scaleBox");if(!bx)return;const b=bx.getBoundingClientRect();if(e.clientX>b.left-70&&e.clientX<b.right+70&&e.clientY>b.top-70&&e.clientY<b.bottom+70)wobble(1.3)}
+function coins(n,col){let s="";for(let i=0;i<n;i++){s+=`<ellipse cx="0" cy="${-6-i*6}" rx="${22-(i%2)*2}" ry="5" fill="${col}" stroke="var(--card)" stroke-width="1.2"/>`}return s}
+function pan(id,x,y,n,col,label){$(id).innerHTML=`<path d="M${x} ${y} L${x-42} ${y+78} M${x} ${y} L${x+42} ${y+78}" stroke="var(--mut)" stroke-width="1.5" opacity=".6"/><g transform="translate(${x} ${y+78})">${coins(n,col)}</g><path d="M${x-56} ${y+78} Q${x} ${y+108} ${x+56} ${y+78}Z" fill="${col}" opacity=".9"/><text x="${x}" y="${y+126}" text-anchor="middle" font-size="13" font-family="Inter,sans-serif" fill="var(--mut)">${label}</text>`}
+function drawScale(){const A=ang+wob,r=A*Math.PI/180,cx=220,cy=60,L=150;const xl=cx-L*Math.cos(r),yl=cy-L*Math.sin(r),xr=cx+L*Math.cos(r),yr=cy+L*Math.sin(r);$("beam").setAttribute("transform",`rotate(${A} 220 60)`);pan("panL",xl,yl,mL,"var(--owe)","Owes");pan("panR",xr,yr,mR,"var(--owed)","Is owed")}
+function animScale(){cancelAnimationFrame(raf);if(RM){ang=angT;drawScale();return}const go=()=>{ang+=(angT-ang)*.12;drawScale();if(Math.abs(angT-ang)>.05)raf=requestAnimationFrame(go);else{ang=angT;drawScale()}};go()}
+function hero(rows){
+const c=rows.find(r=>r.n===S.sel)||rows[0];const t=c.credit+c.debit||1;
+angT=cl((c.credit-c.debit)/t*16,-16,16);const big=Math.max(c.credit,c.debit)||1;
+mL=Math.round(c.debit/big*9);mR=Math.round(c.credit/big*9);if(c.debit>0&&mL===0)mL=1;if(c.credit>0&&mR===0)mR=1;animScale();
+tween($("sD"),c.debit,fm);tween($("sC"),c.credit,fm);const n=$("sN");n.className=c.net<0?"neg":"pos";tween(n,c.net,v=>(v<0?"pays ":"gets ")+fm(Math.abs(v)));
+const sa=rows.filter(r=>has(r,"S"));
+$("lead").innerHTML=`Under these settings <b>${esc(c.n)}</b> is owed <em>${fm(c.credit)}</em> a year and owes <strong>${fm(c.debit)}</strong>. South Asia as a whole is owed a net <em>${fm(tot(sa,"net"))}</em> a year.`;
+$("chips").innerHTML=["India","Pakistan","Bangladesh","Nepal","China","United States","Saudi Arabia"].map(n=>`<button class="chip ${S.sel===n?"on":""}" data-n="${n}">${n}</button>`).join("")}
+function ctl(){
+for(const k of["pool","a","h","t","k","gini","who","em","cb","far","neld","vsl","cd","cx"])if($(k))$(k).value=S[k];
+document.querySelectorAll("input[type=range]").forEach(i=>i.style.setProperty("--p",((i.value-i.min)/(i.max-i.min)*100)+"%"));
+$("poolO").textContent="$"+S.pool+"bn";$("aO").textContent=Math.round(S.a*100)+" / "+Math.round((1-S.a)*100);
+$("hO").textContent=Math.round(S.h*100)+"% historical";$("tO").textContent="$"+S.t+"k";$("kO").textContent="×"+S.k;$("giniO").textContent=(+S.gini).toFixed(2);
+$("farO").textContent=Math.round(S.far*100)+"%";$("vslO").textContent="$"+S.vsl+"m";
+$("presets").innerHTML=Object.keys(PRE).map(p=>`<button data-p="${p}" class="${S.p===p?"on":""}">${p}</button>`).join("");
+$("filt").innerHTML=[["big","Biggest balances"],["sa","South Asia"],["vul","Poorest and islands"],["all","All 192"]].map(([k,l])=>`<button data-f="${k}" class="${S.f===k?"on":""}">${l}</button>`).join("");
+$("custom").hidden=S.ev!=="custom";$("vsl").disabled=S.neld==="0";
+$("evs").innerHTML=EV.map(e=>`<button class="ev ${S.ev===e.id?"on":""}" data-e="${e.id}">${svgI(e.ic,S.ev===e.id?"var(--owe)":"var(--owed)")}<b>${esc(e.n)}</b><span>${esc(e.yr)}${e.id!=="custom"?" · "+fm(e.d)+" damage":""}</span></button>`).join("")}
+let ROWS=[];
+function ledger(rows){
+const byNet=[...rows].sort((a,b)=>a.net-b.net);let L;
+if(S.f==="sa")L=byNet.filter(r=>has(r,"S"));else if(S.f==="vul")L=byNet.filter(r=>has(r,"L")||has(r,"I"));else if(S.f==="all")L=byNet;else L=[...byNet.slice(0,12),...byNet.slice(-12)];
+if(S.rq)L=byNet.filter(r=>r.n.toLowerCase().includes(S.rq.toLowerCase()));
+const mx=Math.max(...L.map(r=>Math.max(r.debit,r.credit)),0)||1;
+$("rows").innerHTML=L.length?L.map(r=>`<button class="r ${has(r,"S")?"sa":""} ${S.sel===r.n?"sel":""}" data-n="${esc(r.n)}" aria-label="${esc(r.n)}: owes ${fm(r.debit)}, owed ${fm(r.credit)}"><span class="l"><i style="width:${r.debit/mx*100}%"></i></span><span class="nm">${esc(r.n)}<s class="${r.net<0?"neg":"pos"}">${r.net<0?"pays ":"gets "}${fm(Math.abs(r.net))}</s></span><span class="rt"><i style="width:${r.credit/mx*100}%"></i></span></button>`).join(""):`<p class="note">No country matches.</p>`;
+const c=rows.find(r=>r.n===S.sel)||rows[0];const pv=PIN&&PIN[c.n]!==undefined?c.net-PIN[c.n]:null;const t=c.debit+c.credit||1;
+$("det").innerHTML=`<div class="dh"><h3 style="margin:0">${esc(c.n)} <span class="note">· ${esc(grp(c))}</span></h3>${pv!==null?`<span class="note">vs pinned scenario: <b class="${pv<0?"neg":"pos"}">${pv<0?"−":"+"}${fm(Math.abs(pv))}</b></span>`:""}</div>
+<div class="split" title="Owes vs is owed"><i style="width:${c.debit/t*100}%;background:var(--owe)"></i><i style="width:${c.credit/t*100}%;background:var(--owed)"></i></div>
+<dl><div><dt>Share of every bill</dt><dd>${(c.rci*100).toFixed(2)}%</dd></div><div><dt>Emissions share used</dt><dd>${c.E.toFixed(2)}%</dd></div><div><dt>Income above threshold</dt><dd>${Math.round(c.above*100)}%</dd></div><div><dt>Vulnerability</dt><dd>${c.v}${c.vest?"*":""}</dd></div><div><dt>Disaster deaths a year</dt><dd>${Math.round(c.dd).toLocaleString()}</dd></div><div><dt>Recorded losses a year</dt><dd>${fmm(c.ls/1000)}</dd></div></dl>
+<p class="note" style="margin:10px 0 0">${c.debit>c.credit?"Under these settings this country would be a net contributor.":c.debit>0?`What it owes is ${Math.round(c.debit/c.credit*100)}% of what it is owed: it pays something, but receives more.`:"Under these settings this country pays nothing."}${c.est||c.vest?" * Some inputs estimated; see the data table.":""}</p>`}
+function floorCard(rows){const f=rows.filter(r=>has(r,"L")||has(r,"I")),sh=tot(f,"credit")/(tot(rows,"credit")||1)*100;
+$("flI").style.width=sh+"%";
+$("flT").innerHTML=`Here the poorest countries and small islands would get <b>${sh.toFixed(1)}%</b> of the money (${fm(tot(f,"credit"))} a year). ${sh<50?"That is <b class=\"neg\">less</b> than the half the fund has promised them, because large countries such as India and Pakistan also suffer heavy losses. So the promise still matters.":"That is <b class=\"pos\">more</b> than the half the fund has promised them."} So far they have asked for 60.8% of the money requested.`}
+function pledges(rows){const L=rows.filter(r=>r.pl).map(r=>({n:r.n,m:r.pl,d:r.debit,pc:r.debit>0?r.pl/1000/r.debit*100:0})).sort((a,b)=>b.pc-a.pc);
+const mx=Math.max(...L.map(x=>x.pc))||1;
+setTimeout(pgLabel,0);$("pgRows").innerHTML=L.map((x,i)=>`<div class="pgr${i>=10?" more":""}"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.max(x.pc/mx*100,1.5)}%"></i></span><span><b>${x.pc<0.1?x.pc.toFixed(3):x.pc.toFixed(2)}%</b><small>$${x.m>=100?Math.round(x.m):x.m>=10?x.m.toFixed(1):x.m.toFixed(2)}m of ${x.d<1?"$"+Math.round(x.d*1000)+"m":fm(x.d)}/yr</small></span></div>`).join("")}
+function billBase(){const e=EV.find(x=>x.id===S.ev)||EV[0];const d=e.id==="custom"?+S.cd||0:e.d,x=e.id==="custom"?+S.cx||0:e.x;const yc=(D.find(r=>r.n===e.c)||{y:7}).y;const vpl=S.neld==="u"?S.vsl:S.neld==="i"?S.vsl*yc/57:0;return {e,d,x,yc,vpl}}
+function bill(rows){
+const {e,d,x,yc,vpl}=billBase();$("evNote").textContent=e.note;$("farNote").textContent=e.fn;
+const econ=d*S.far,neld=x*vpl/1000*S.far,t=econ+neld;tween($("bigBill"),t,fm);
+$("human").innerHTML=`${fm(econ)} in economic damage${S.neld!=="0"?` plus ${fm(neld)} for ${x.toLocaleString()} people dead or missing`:`, plus ${x.toLocaleString()} people dead or missing, which no number captures`}.${S.neld==="i"?` Scaling by income values each life at $${(S.vsl*yc/57).toFixed(2)}m instead of $${S.vsl}m.`:""}`;
+const mx=Math.max(d,t,e.frld,.001);
+$("cmp").innerHTML=[["Total damage",d,"t"],["Bill from climate change",t,""],["Fund paid or set aside",e.frld,"g"]].map(([l,v,c])=>`<div class="${c}"><span>${l}</span><b style="width:${Math.max(v/mx*100,v>0?1:0)}%"></b><span style="text-align:end">${fmm(v)}</span></div>`).join("");
+const P=[...rows].filter(r=>r.rci>0).sort((a,b)=>b.rci-a.rci);const top=P.slice(0,8),restS=tot(P.slice(8),"rci");
+const seg=[...top.map((r,i)=>({n:r.n,s:r.rci,c:PAL[i]})),...(restS>0?[{n:"Everyone else",s:restS,c:"var(--line)"}]:[])];
+$("stack").innerHTML=seg.map(g=>`<i style="width:${g.s*100}%;background:${g.c}" data-tip="${esc(g.n)}: ${(g.s*100).toFixed(1)}% · ${fmm(t*g.s)}"></i>`).join("");
+$("pay").innerHTML=seg.map(g=>`<div><em style="background:${g.c}"></em><span>${esc(g.n)}</span><b>${fmm(t*g.s)}</b></div>`).join("");
+const sa=rows.filter(r=>has(r,"S")&&r.rci>0),saS=tot(sa,"rci");
+$("paynote").textContent=`The top eight payers cover ${Math.round(tot(top,"rci")*100)}% of the bill. South Asian countries together pay ${(saS*100).toFixed(1)}% (${fmm(t*saS)}), counted as solidarity.`}
+const COLS=[["Country",r=>r.n],["Group",r=>grp(r)],["People (m)",r=>r.pop],["Income ($k)",r=>r.y+(r.est?"*":"")],["Emissions share %",r=>r.E.toFixed(3)],["Deaths/yr",r=>Math.round(r.dd)],["Losses $m/yr",r=>Math.round(r.ls)],["Vulnerability",r=>r.v+(r.vest?"*":"")],["Pledged $m",r=>r.pl||""],["Owes $bn",r=>r.debit.toFixed(3)],["Owed $bn",r=>r.credit.toFixed(3)]];
+function table(rows){$("tbl").innerHTML=`<thead><tr>${COLS.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>`+[...rows].sort((a,b)=>b.debit-a.debit).map(r=>`<tr>${COLS.map(c=>`<td>${esc(c[1](r))}</td>`).join("")}</tr>`).join("")+"</tbody>"}
+function csv(){const q=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return [COLS.map(c=>c[0]),...[...ROWS].sort((a,b)=>b.debit-a.debit).map(r=>COLS.map(c=>c[1](r)))].map(r=>r.map(q).join(",")).join("\n")}
+/* world map */
+const BY={};D.forEach(r=>BY[r.id]=r.n);
+const MET={net:["Net balance","pays more","gets more"],debit:["Owes","$0","most"],credit:["Is owed","$0","most"],v:["Vulnerability","lower","higher"]};
+const ZM={"World":null,"South Asia":["Afghanistan","Pakistan","India","Nepal","Bhutan","Bangladesh","Sri Lanka"],"Africa":["Morocco","South Africa","Senegal","Somalia","Egypt","Madagascar"],"Asia-Pacific":["India","Japan","Australia","Indonesia","Philippines","New Zealand"]};
+let VB=[0,0,960,470],vbRaf=0,mapOK=false;
+function zoomTo(z){S.zoom=z;let t=[0,0,960,470];const L=ZM[z];
+if(L&&window.MAP){let b=[1e9,1e9,-1e9,-1e9];for(const c of MAP.c)if(L.includes(c.n)||L.includes(BY[c.id])){b=[Math.min(b[0],c.b[0]),Math.min(b[1],c.b[1]),Math.max(b[2],c.b[2]),Math.max(b[3],c.b[3])]}
+const pd=18;let x=b[0]-pd,y=b[1]-pd,w=b[2]-b[0]+2*pd,h=b[3]-b[1]+2*pd;const r=960/470;if(w/h<r){const nw=h*r;x-=(nw-w)/2;w=nw}else{const nh=w/r;y-=(nh-h)/2;h=nh}t=[x,y,w,h]}
+animVB(t);
+$("mZoom").innerHTML=Object.keys(ZM).map(k=>`<button data-z="${k}" class="${S.zoom===k?"on":""}">${k}</button>`).join("")}
+function animVB(t){cancelAnimationFrame(vbRaf);const f=[...VB],t0=performance.now();const svg=$("map");
+const st=()=>{const now=performance.now();const p=RM?1:Math.max(0,Math.min(1,(now-t0)/600)),e=p<.5?4*p**3:1-(-2*p+2)**3/2;VB=f.map((v,i)=>v+(t[i]-v)*e);svg.setAttribute("viewBox",VB.join(" "));if(p<1)vbRaf=requestAnimationFrame(st)};vbRaf=requestAnimationFrame(st);}
+function zBtns(){$("mZoom").innerHTML=Object.keys(ZM).map(k=>`<button data-z="${k}" class="${S.zoom===k?"on":""}">${k}</button>`).join("")}
+function fitBox(b,pd,minW){let x=b[0]-pd,y=b[1]-pd,w=b[2]-b[0]+2*pd,h=b[3]-b[1]+2*pd;if(w<minW){x-=(minW-w)/2;w=minW}const r=960/470;if(w/h<r){const nw=h*r;x-=(nw-w)/2;w=nw}else{const nh=w/r;y-=(nh-h)/2;h=nh}return[x,y,w,h]}
+function zoomCountry(id){if(!window.MAP)return;let b;const c=MAP.c.find(q=>q.id===id);if(c)b=c.b;else if(MAP.pts[id]){const[x,y]=MAP.pts[id];b=[x-6,y-6,x+6,y+6]}if(!b)return;if(b[2]-b[0]>700)b=[0,0,960,470];S.zoom="";animVB(fitBox(b,22,150));zBtns()}
+function mapBuild(){if(!window.MAP){$("map").outerHTML='<p class="note">The map could not load.</p>';return}mapOK=true;
+$("mBase").innerHTML=MAP.c.map(c=>`<path class="cty${BY[c.id]?" m":""}" data-id="${c.id}" d="${c.d}"/>`).join("");
+$("mDots").innerHTML=Object.entries(MAP.pts).filter(([id])=>BY[id]).map(([id,[x,y]])=>`<circle class="dot m" data-id="${id}" cx="${x}" cy="${y}" r="3.5"/>`).join("");
+$("mEv").innerHTML=Object.entries(MAP.ev).map(([id,[x,y]])=>`<g class="evm" data-e="${id}"><circle class="ring" cx="${x}" cy="${y}" r="5"/><circle class="core" cx="${x}" cy="${y}" r="4.5" fill="var(--card)" stroke="var(--owe)" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`).join("");
+zoomTo(S.zoom||"World")}
+const NEG=["#f3f1ec","#f2dde0","#e4b6bd","#d08f9a","#b8687a"],POS=["#f3f1ec","#dce5f0","#b6cae0","#88a7c9","#5d81a9"],HEAT=["#f4f2ea","#ebe2c4","#ddcb98","#cbb070","#b0924f"];
+function ramp(st,t){t=cl(t,0,1);const x=t*(st.length-1),i=Math.min(st.length-2,Math.floor(x)),f=x-i;const a=st[i],b=st[i+1];const c=k=>Math.round(parseInt(a.substr(k,2),16)*(1-f)+parseInt(b.substr(k,2),16)*f).toString(16).padStart(2,"0");return "#"+c(1)+c(3)+c(5)}
+function mapPaint(rows){if(!mapOK)return;const m=S.met||"net";
+$("mMet").innerHTML=Object.keys(MET).map(k=>`<button data-m="${k}" class="${m===k?"on":""}">${MET[k][0]}</button>`).join("");
+const R={};rows.forEach(r=>R[r.id]=r);const vals=rows.map(r=>r[m]);const mx=Math.max(...vals.map(Math.abs))||1,mn=m==="v"?Math.min(...vals):0;
+const col=r=>{if(!r)return "var(--mapNo)";const v=r[m];if(m==="net")return ramp(v<0?NEG:POS,Math.sqrt(Math.abs(v)/mx));const t=m==="v"?(v-mn)/((mx-mn)||1):Math.sqrt(v/mx);return ramp(m==="debit"?NEG:m==="credit"?POS:HEAT,t)};
+document.querySelectorAll("#map [data-id]").forEach(el=>{const r=R[el.dataset.id];el.style.fill=col(r);el.classList.toggle("sel",!!r&&r.n===S.sel)});
+document.querySelectorAll("#map .evm").forEach(el=>el.classList.toggle("on",el.dataset.e===S.ev));{const se=document.querySelector("#map .cty.sel");$("mSelO").setAttribute("d",se?se.getAttribute("d"):"M0 0")}
+const M=MET[m];$("mLo").textContent=M[1];$("mHi").textContent=M[2];
+$("mBar").style.background=m==="net"?`linear-gradient(90deg,${[...NEG].reverse().join(",")},${POS.slice(1).join(",")})`:`linear-gradient(90deg,${(m==="debit"?NEG:m==="credit"?POS:HEAT).join(",")})`}
+/* India states */
+const ST=(window.STATES||[]).map(s=>({...s}));
+const vMed=(()=>{const v=ST.map(s=>s.v).filter(Boolean).sort((a,b)=>a-b);return v[Math.floor(v.length/2)]||.53})();
+const IM={share:["Share of credit","less","more"],pp:["Per person","less","more"],v:["Vulnerability","lower","higher"]};
+function states(rows){const ind=rows.find(r=>r.i==="IND");const C=ind?ind.credit:0;const M=185;
+ST.forEach(s=>{s.vv=s.v||vMed;s.ii=s.inc||M;s.w=s.pop*Math.pow(s.vv,S.k)*M/(M+s.ii)});const W=ST.reduce((a,s)=>a+s.w,0)||1;
+ST.forEach(s=>{s.amt=C*s.w/W;s.ppv=s.amt*1e9/(s.pop*1e6)});
+tween($("iTot"),C,fm);
+const m=S.im,key=m==="share"?"amt":m==="pp"?"ppv":"vv";const vs=ST.map(s=>s[key]);const mx=Math.max(...vs),mn=m==="v"?Math.min(...vs):0;
+if(!$("imap").dataset.b){$("imap").setAttribute("viewBox",window.INDIA_VB||"0 0 612 696");$("imap").innerHTML=ST.map(s=>`<path data-s="${s.id}" d="${s.d}"/>`).join("")+`<path class="ov" id="iSelO" d="M0 0"/><path class="ov" id="iHov" d="M0 0"/>`;$("imap").dataset.b=1}
+$("imap").querySelectorAll("path[data-s]").forEach(p=>{const s=ST.find(x=>x.id===p.dataset.s);const t=m==="v"?(s.vv-mn)/((mx-mn)||1):Math.sqrt(s[key]/mx);p.style.fill=ramp(m==="v"?HEAT:POS,t);p.classList.toggle("sel",s.id===S.ist)});
+{const se=$("imap").querySelector(`[data-s="${S.ist}"]`);$("iSelO").setAttribute("d",se?se.getAttribute("d"):"M0 0")}
+$("iMet").innerHTML=Object.keys(IM).map(k=>`<button data-im="${k}" class="${m===k?"on":""}">${IM[k][0]}</button>`).join("");
+$("iLo").textContent=IM[m][1];$("iHi").textContent=IM[m][2];$("iBar").style.background=`linear-gradient(90deg,${(m==="v"?HEAT:POS).join(",")})`;
+const s=ST.find(x=>x.id===S.ist)||ST[0];
+$("iSel").innerHTML=`<div><span>${esc(s.n)}</span><b class="pos">${fmm(s.amt)}</b></div><div><span>Per person</span><b>$${s.ppv.toFixed(0)}</b></div><div><span>Vulnerability</span><b>${s.vv.toFixed(3)}${s.v?"":"*"}</b></div><div><span>Income per person</span><b>₹${s.inc?Math.round(s.inc)+"k":"n/a"}</b></div>`;
+const top=[...ST].sort((a,b)=>b.amt-a.amt).slice(0,10),tm=top[0].amt||1;
+$("iList").innerHTML=top.map((x,i)=>`<div data-s="${x.id}"><em>${i+1}</em><span>${esc(x.n)}</span><span class="bar"><i style="width:${x.amt/tm*100}%"></i></span><b>${fmm(x.amt)}</b></div>`).join("")}
+/* summary */
+function summary(){const r=ROWS,top=[...r].sort((a,b)=>b.debit-a.debit).slice(0,5),ind=r.find(x=>x.i==="IND"),sa=r.filter(x=>has(x,"S"));
+return `Loss and damage ledger scenario (${S.p||"custom"})
+Yearly loss from climate change: $${S.pool}bn; emissions: ${$("em").selectedOptions[0].text}; responsibility ${Math.round(S.a*100)}% / capacity ${Math.round((1-S.a)*100)}%; ${Math.round(S.h*100)}% historical; threshold $${S.t}k; Gini ${S.gini}; credits from: ${$("cb").selectedOptions[0].text}; vulnerability weight x${S.k}; payers: ${S.who==="all"?"every country by formula":"developed countries only"}.
+Top payers: ${top.map(x=>`${x.n} ${fm(x.debit)}`).join(", ")}.
+${ind?`India: owed ${fm(ind.credit)}, owes ${fm(ind.debit)}, net ${fm(ind.net)}.`:""} South Asia net: ${fm(tot(sa,"net"))} a year.
+192 countries; sources: GCP/OWID, Maddison, ND-GAIN, EM-DAT, NRDC.`}
+function draw(){ctl();ROWS=calc();hero(ROWS);ledger(ROWS);floorCard(ROWS);pledges(ROWS);bill(ROWS);table(ROWS);mapPaint(ROWS);states(ROWS);uncertainty();$("cl").innerHTML=D.map(r=>`<option value="${esc(r.n)}">`).join("");save()}
+$("ideaList").innerHTML=IDEAS.map(([ic,t,tag,b,body],i)=>`<details class="idea"${i<1?" open":""}><summary><span class="no">${String(i+1).padStart(2,"0")}</span><span class="ic">${svgI(ic,b?"var(--owe)":"var(--ink)")}</span><h3>${t}${tag?`<span class="tag">${tag}</span>`:""}</h3><span class="pl" aria-hidden="true">+</span></summary><p>${body}</p></details>`).join("");
+/* events */
+let snapT=0;
+for(const k of["pool","a","h","t","k","gini","far","vsl","cd","cx"])$(k).addEventListener("input",ev=>{if(Date.now()-snapT>800)snap();snapT=Date.now();S[k]=+ev.target.value;if(["a","h","t","k","gini"].includes(k))S.p="";draw()});
+for(const k of["who","em","cb"])$(k).addEventListener("change",ev=>{snap();S[k]=ev.target.value;S.p="";draw()});
+$("neld").addEventListener("change",ev=>{snap();S.neld=ev.target.value;draw()});
+$("evs").addEventListener("click",ev=>{const id=ev.target.closest("button")?.dataset.e;if(id){snap();S.ev=id;const e=EV.find(x=>x.id===id);if(e)S.far=e.far;draw()}});
+$("presets").addEventListener("click",ev=>{const p=ev.target.closest("button")?.dataset.p;if(p){snap();Object.assign(S,PRE[p]);S.p=p;draw()}});
+$("filt").addEventListener("click",ev=>{const f=ev.target.closest("button")?.dataset.f;if(f){S.f=f;draw()}});
+$("rows").addEventListener("click",ev=>{const n=ev.target.closest(".r")?.dataset.n;if(n){S.sel=n;draw()}});
+$("chips").addEventListener("click",ev=>{const n=ev.target.closest("button")?.dataset.n;if(n){S.sel=n;draw()}});
+$("q").addEventListener("change",ev=>{const v=ev.target.value.trim().toLowerCase();const m=D.find(r=>r.n.toLowerCase()===v)||D.find(r=>r.n.toLowerCase().startsWith(v));if(m){S.sel=m.n;ev.target.value="";draw()}});
+$("rq").value=S.rq;$("rq").addEventListener("input",ev=>{S.rq=ev.target.value;ledger(ROWS);save()});
+$("pin").addEventListener("click",()=>{PIN=Object.fromEntries(ROWS.map(r=>[r.n,r.net]));$("pinNote").textContent="Pinned. Change any setting and each country's account shows the difference.";ledger(ROWS)});
+$("undo").addEventListener("click",()=>{const h=HIST.pop();if(h){S=JSON.parse(h);draw()}$("undo").disabled=!HIST.length});
+$("mMet").addEventListener("click",ev=>{const m=ev.target.closest("button")?.dataset.m;if(m){S.met=m;mapPaint(ROWS);save()}});
+$("mZoom").addEventListener("click",ev=>{const z=ev.target.closest("button")?.dataset.z;if(z){zoomTo(z);save()}});
+$("map").addEventListener("click",ev=>{const e=ev.target.closest(".evm");if(e){snap();S.ev=e.dataset.e;const x=EV.find(q=>q.id===S.ev);if(x)S.far=x.far;draw();$("bill").scrollIntoView();return}
+const id=ev.target.closest("[data-id]")?.dataset.id;if(id&&BY[id]){if(S.sel===BY[id]&&S.zoom===""){zoomTo("World")}else{S.sel=BY[id];draw();zoomCountry(id)}save()}else{zoomTo("World");save()}});
+$("map").addEventListener("pointerover",ev=>{const el=ev.target.closest?.(".cty.m");$("mHov").setAttribute("d",el?el.getAttribute("d"):"M0 0")});
+$("map").addEventListener("pointerleave",()=>$("mHov").setAttribute("d","M0 0"));
+$("iMet").addEventListener("click",ev=>{const m=ev.target.closest("button")?.dataset.im;if(m){S.im=m;states(ROWS);save()}});
+const pickState=ev=>{const id=ev.target.closest("[data-s]")?.dataset.s;if(id){S.ist=id;states(ROWS);save()}};
+let IZ=false,IVB=null,iRaf=0;
+function iZoom(p){const base=(window.INDIA_VB||"0 0 612 696").split(/[ ,]+/).map(Number);if(!IVB)IVB=[...base];let t=base;IZ=!!p;if(p){const b=p.getBBox();const pd=Math.max(b.width,b.height)*.3+10;let x=b.x-pd,y=b.y-pd,w=b.width+2*pd,h=b.height+2*pd;const r=base[2]/base[3];if(w/h<r){const nw=h*r;x-=(nw-w)/2;w=nw}else{const nh=w/r;y-=(nh-h)/2;h=nh}t=[x,y,w,h]}
+cancelAnimationFrame(iRaf);const f=[...IVB],t0=performance.now();const st=()=>{const now=performance.now();const q=RM?1:Math.max(0,Math.min(1,(now-t0)/600)),e=q<.5?4*q**3:1-(-2*q+2)**3/2;IVB=f.map((v,i)=>v+(t[i]-v)*e);$("imap").setAttribute("viewBox",IVB.join(" "));if(q<1)iRaf=requestAnimationFrame(st)};iRaf=requestAnimationFrame(st);$("iBack").hidden=!IZ}
+$("imap").addEventListener("click",ev=>{const p=ev.target.closest("[data-s]");if(!p){iZoom(null);return}const id=p.dataset.s;if(S.ist===id&&IZ){iZoom(null)}else{S.ist=id;states(ROWS);save();iZoom(p)}});
+$("iList").addEventListener("click",ev=>{pickState(ev);const id=ev.target.closest("[data-s]")?.dataset.s;if(id)iZoom($("imap").querySelector(`[data-s="${id}"]`))});
+$("iBack").addEventListener("click",()=>iZoom(null));
+$("imap").addEventListener("pointerover",ev=>{const el=ev.target.closest?.("[data-s]");$("iHov").setAttribute("d",el?el.getAttribute("d"):"M0 0")});
+$("imap").addEventListener("pointerleave",()=>$("iHov").setAttribute("d","M0 0"));
+async function copyText(t,msg,after){try{await navigator.clipboard.writeText(t);$(msg).textContent="Copied."}catch(e){$(msg).textContent="Copy was blocked here; the text is below, ready to select.";let ta=$(msg+"T");if(!ta){ta=document.createElement("textarea");ta.id=msg+"T";ta.rows=6;ta.readOnly=true;ta.style.marginTop="8px";$(msg).after(ta)}ta.value=t;ta.select()}}
+$("copy").addEventListener("click",()=>copyText(summary(),"copyMsg"));
+$("csv").addEventListener("click",()=>copyText(csv(),"csvMsg"));
+/* tooltip */
+const tip=$("tip");
+const showTip=(e,html)=>{tip.innerHTML=html;tip.classList.add("on");tip.style.left=Math.min(e.clientX+14,innerWidth-260)+"px";tip.style.top=(e.clientY+16)+"px"};
+document.addEventListener("pointermove",e=>{wNear(e);
+const r=e.target.closest?.(".r");if(r){const c=ROWS.find(x=>x.n===r.dataset.n);if(c){showTip(e,`<b>${esc(c.n)}</b><br>Owes ${fm(c.debit)} · is owed ${fm(c.credit)}<br>${(c.rci*100).toFixed(2)}% of every bill · ${c.pop}m people`);return}}
+const s=e.target.closest?.("[data-tip]");if(s){showTip(e,esc(s.dataset.tip));return}
+const mp=e.target.closest?.("#map [data-id]");if(mp){const c=ROWS.find(x=>x.id===mp.dataset.id);const nm=(window.MAP?.c.find(q=>q.id===mp.dataset.id)||{}).n||"";
+showTip(e,c?`<b>${esc(c.n)}</b><br>${c.net<0?"Pays":"Gets"} a net ${fm(Math.abs(c.net))}<br>Owes ${fm(c.debit)} · is owed ${fm(c.credit)}<br>Vulnerability ${c.v}`:`<b>${esc(nm)}</b><br>No data`);return}
+const em=e.target.closest?.("#map .evm");if(em){const x=EV.find(q=>q.id===em.dataset.e);if(x){showTip(e,`<b>${esc(x.n)}, ${x.yr}</b><br>${fm(x.d)} damage · tap for the bill`);return}}
+const sp=e.target.closest?.("#imap [data-s]");if(sp){const x=ST.find(q=>q.id===sp.dataset.s);if(x){showTip(e,`<b>${esc(x.n)}</b><br>${fmm(x.amt)} a year · $${x.ppv.toFixed(0)} per person<br>Vulnerability ${x.vv.toFixed(3)}${x.v?"":" (median, not assessed)"}`);return}}
+tip.classList.remove("on")});
+document.addEventListener("pointerleave",()=>tip.classList.remove("on"));
+document.querySelector(".scaleBox").addEventListener("pointerdown",()=>wobble(2.6,true));
+mapBuild();
+draw();
+/* modern: pledges toggle, scroll reveal, active nav */
+$("pgMore").addEventListener("click",()=>{const r=$("pgRows");r.classList.toggle("all");pgLabel()});
+function pgLabel(){const r=$("pgRows"),n=r.children.length;$("pgMore").hidden=n<=10;$("pgMore").textContent=r.classList.contains("all")?"Show fewer":`Show all ${n} countries`}
+pgLabel();
+if(!RM&&"IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("shown");io.unobserve(e.target)}}),{rootMargin:"0px 0px -6% 0px"});
+document.querySelectorAll(".band>.in>h2,.band>.in>p.mut,.band .card,.steps>div,.figs,.ideas,.evs").forEach(el=>{el.classList.add("rv");io.observe(el)})}
+{const navA=[...document.querySelectorAll(".nav a")],secs=navA.map(a=>[a,document.querySelector(a.getAttribute("href"))]).filter(x=>x[1]);let cur=null,tk=0;
+const spy=()=>{tk=0;let act=null;for(const[a,sec]of secs){if(sec.getBoundingClientRect().top<innerHeight*.4)act=a}
+if(act!==cur){navA.forEach(a=>a.classList.toggle("act",a===act));cur=act;if(act){const c=act.parentElement;c.scrollTo({left:act.offsetLeft-c.clientWidth/2+act.clientWidth/2,behavior:RM?"auto":"smooth"})}}};
+addEventListener("scroll",()=>{if(!tk)tk=requestAnimationFrame(spy)},{passive:true});spy()}
+
+}
+
+</script>
+</body>
+</html>
